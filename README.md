@@ -1,4 +1,4 @@
-# Mini-Home-Management
+#Mini-Home-Management
 
 **Tagline:** *"One Home. One Family. Everything Organized."*
 
