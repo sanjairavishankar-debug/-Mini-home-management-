@@ -2,14 +2,14 @@
 
 **Tagline:** *"One Home. One Family. Everything Organized."*
 
-HomeBuddy is a modern, colorful, responsive family home management web application built with **HTML5**, **CSS3**, **JavaScript (ES Modules)**, **Firebase Authentication**, **Cloud Firestore**, and **Firebase Hosting**.
+Mini-Home-Management is a modern, colorful, responsive family home management web application built with **HTML5**, **CSS3**, **JavaScript (ES Modules)**, **Firebase Authentication**, **Cloud Firestore**, and **Firebase Hosting**.
 
 ---
 
 ## 1. Project Folder Structure
 
 ```text
-homebuddy/
+Mini-Home-Management/
 ├── index.html               # Semantic HTML5 layout (Auth, Onboarding, 9 Modules, Confirm Modal)
 ├── style.css                # Pastel responsive CSS3 design system (mobile, tablet, desktop)
 ├── script.js                # Modular JS + Firebase Auth + Firestore real-time listeners
