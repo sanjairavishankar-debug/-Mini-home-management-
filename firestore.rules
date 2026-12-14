@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isFamilyMember(familyId) {
+      return isSignedIn() && userDoc().familyId == familyId;
+    }
+
+    function isFamilyAdmin(familyId) {
+      return isFamilyMember(familyId) && userDoc().permissionRole == 'admin';
+    }
+
+    function isValidRole(role) {
+      return role in ['Father', 'Mother', 'Child', 'Brother', 'Sister', 'Other'];
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow read, create, update: if isSignedIn() && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Invite Code Lookup (get single code only, prevent listing all families)
+    match /inviteCodes/{code} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Families & Subcollections
+    match /families/{familyId} {
+      allow read: if isFamilyMember(familyId);
+      allow create: if isSignedIn() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isFamilyAdmin(familyId);
+      allow delete: if false;
+
+      // Unique Role Lock Docs (families/{familyId}/roles/{role})
+      match /roles/{role} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && isValidRole(role)
+          && !exists(/databases/$(database)/documents/families/$(familyId)/roles/$(role))
+          && (
+            isFamilyAdmin(familyId)
+            || getAfter(/databases/$(database)/documents/families/$(familyId)).data.createdBy == request.auth.uid
+            || request.resource.data.uid == request.auth.uid
+          );
+        allow delete: if isFamilyAdmin(familyId);
+        allow update: if false;
+      }
+
+      // Family Members
+      match /members/{memberId} {
+        allow read: if isFamilyMember(familyId);
+        allow create: if isSignedIn()
+          && isValidRole(request.resource.data.role)
+          && (
+            isFamilyAdmin(familyId)
+            || getAfter(/databases/$(database)/documents/families/$(familyId)).data.createdBy == request.auth.uid
+            || request.resource.data.uid == request.auth.uid
+          );
+        allow update: if isFamilyAdmin(familyId)
+          || (
+            isFamilyMember(familyId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points'])
+          );
+        allow delete: if isFamilyAdmin(familyId);
+      }
+
+      // Shared Chores
+      match /chores/{choreId} {
+        allow read, create, update: if isFamilyMember(familyId);
+        allow delete: if isFamilyMember(familyId);
+      }
+
+      // Rewards Catalog
+      match /rewards/{rewardId} {
+        allow read: if isFamilyMember(familyId);
+        allow create, update, delete: if isFamilyAdmin(familyId);
+      }
+
+      // Reward Redemptions
+      match /redemptions/{redemptionId} {
+        allow read, create: if isFamilyMember(familyId);
+        allow update, delete: if isFamilyAdmin(familyId);
+      }
+
+      // Rooms, Appliances, Expenses, Calendar Events
+      match /rooms/{roomId} {
+        allow read, create, update, delete: if isFamilyMember(familyId);
+      }
+
+      match /appliances/{applianceId} {
+        allow read, create, update, delete: if isFamilyMember(familyId);
+      }
+
+      match /expenses/{expenseId} {
+        allow read, create, update, delete: if isFamilyMember(familyId);
+      }
+
+      match /events/{eventId} {
+        allow read, create, update, delete: if isFamilyMember(familyId);
+      }
+
+      // Family Messages
+      match /messages/{messageId} {
+        allow read, create: if isFamilyMember(familyId);
+        allow update: if isFamilyMember(familyId);
+        allow delete: if isFamilyAdmin(familyId)
+          || (isFamilyMember(familyId) && resource.data.senderId == userDoc().memberId);
+      }
+
+      // Activity Feed
+      match /activity/{activityId} {
+        allow read, create: if isFamilyMember(familyId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

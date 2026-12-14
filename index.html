@@ -1,298 +1,1009 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mini Home Management System</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-    }
-
-    body {
-      background: #f5f7fa;
-      margin: 0;
-      padding: 0;
-    }
-
-    header {
-      background: #2a7ae2;
-      color: #fff;
-      padding: 1rem;
-      text-align: center;
-    }
-
-    .container {
-      display: grid;
-      gap: 1rem;
-      padding: 1rem;
-      max-width: 900px;
-      margin: auto;
-    }
-
-    .card {
-      background: #fff;
-      padding: 1rem;
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    h2 {
-      margin-top: 0;
-      color: #2a7ae2;
-    }
-
-    .row {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-      flex-wrap: wrap;
-    }
-
-    input, select, button {
-      padding: 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-    }
-
-    button {
-      background: #2a7ae2;
-      color: #fff;
-      cursor: pointer;
-      transition: 0.3s;
-    }
-
-    button:hover {
-      background: #1e5fb8;
-    }
-
-    .item {
-      display: flex;
-      justify-content: space-between;
-      background: #f0f3f7;
-      padding: 0.5rem 1rem;
-      border-radius: 5px;
-      margin-bottom: 0.3rem;
-    }
-
-    small {
-      color: #555;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeBuddy — One Home. One Family. Everything Organized.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <h1>🏠 Mini Home Management System</h1>
-  </header>
+  <!-- Global Loading Overlay -->
+  <div id="global-loader" class="global-loader" aria-live="polite" aria-busy="true">
+    <div class="loader-card">
+      <div class="loader-spinner"></div>
+      <p id="loader-message">Connecting to HomeBuddy...</p>
+    </div>
+  </div>
 
-  <main class="container">
-    <!-- Rooms Section -->
-    <section class="card">
-      <h2>Rooms & Appliances</h2>
-      <div class="row">
-        <input id="roomName" placeholder="Enter Room Name">
-        <button id="addRoomBtn">Add Room</button>
-      </div>
-      <div class="row">
-        <select id="roomSelect">
-          <option value="">--Select Room--</option>
-        </select>
-        <input id="applianceName" placeholder="Enter Appliance Name">
-        <button id="addApplianceBtn">Add Appliance</button>
-      </div>
-      <div id="applianceList"></div>
-    </section>
-
-    <!-- Task Section -->
-    <section class="card">
-      <h2>Task Manager</h2>
-      <div class="row">
-        <input id="taskName" placeholder="Task Name">
-        <input id="taskDate" type="date">
-        <button id="addTaskBtn">Add Task</button>
-      </div>
-      <div id="taskList"></div>
-    </section>
-
-    <!-- Expense Section -->
-    <section class="card">
-      <h2>Expense Tracker</h2>
-      <div class="row">
-        <input id="expenseTitle" placeholder="Expense Title">
-        <input id="expenseAmount" type="number" placeholder="Amount">
-        <button id="addExpenseBtn">Add Expense</button>
-      </div>
-      <div id="expenseList"></div>
-    </section>
-  </main>
-
-  <script>
-    // Local Storage Helper
-    const saveData = (key, data) => localStorage.setItem(key, JSON.stringify(data));
-    const loadData = (key) => JSON.parse(localStorage.getItem(key) || "[]");
-
-    // Initialize
-    let rooms = loadData("rooms");
-    let appliances = loadData("appliances");
-    let tasks = loadData("tasks");
-    let expenses = loadData("expenses");
-
-    // DOM Elements
-    const roomName = document.getElementById("roomName");
-    const addRoomBtn = document.getElementById("addRoomBtn");
-    const roomSelect = document.getElementById("roomSelect");
-    const applianceName = document.getElementById("applianceName");
-    const addApplianceBtn = document.getElementById("addApplianceBtn");
-    const applianceList = document.getElementById("applianceList");
-    const taskName = document.getElementById("taskName");
-    const taskDate = document.getElementById("taskDate");
-    const addTaskBtn = document.getElementById("addTaskBtn");
-    const taskList = document.getElementById("taskList");
-    const expenseTitle = document.getElementById("expenseTitle");
-    const expenseAmount = document.getElementById("expenseAmount");
-    const addExpenseBtn = document.getElementById("addExpenseBtn");
-    const expenseList = document.getElementById("expenseList");
-
-    // --- ROOMS ---
-    function renderRooms() {
-      roomSelect.innerHTML = '<option value="">--Select Room--</option>';
-      rooms.forEach((r) => {
-        const opt = document.createElement("option");
-        opt.value = r;
-        opt.textContent = r;
-        roomSelect.appendChild(opt);
-      });
-    }
-
-    addRoomBtn.addEventListener("click", () => {
-      const name = roomName.value.trim();
-      if (!name) return alert("Enter room name");
-      rooms.push(name);
-      saveData("rooms", rooms);
-      roomName.value = "";
-      renderRooms();
-      renderAppliances();
-    });
-
-    // --- APPLIANCES ---
-    function renderAppliances() {
-      applianceList.innerHTML = "";
-      appliances.forEach((a, i) => {
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <span>${a.name} <small>(${a.room})</small></span>
-          <div>
-            <button onclick="toggleAppliance(${i})">${a.status}</button>
-            <button onclick="deleteAppliance(${i})">❌</button>
+  <!-- ==================== AUTHENTICATION VIEW ==================== -->
+  <section id="auth-view" class="auth-view hidden">
+    <div class="auth-container">
+      <!-- Left Hero / Branding Panel -->
+      <div class="auth-hero">
+        <div class="brand-lockup">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="48" height="48" rx="16" fill="url(#hb-grad)"/>
+              <path d="M12 23.5L24 13L36 23.5V35C36 36.1 35.1 37 34 37H14C12.9 37 12 36.1 12 35V23.5Z" fill="#FFFFFF" fill-opacity="0.95"/>
+              <path d="M24 31.5C24 31.5 18.5 27.9 18.5 24.3C18.5 22.5 19.9 21.2 21.5 21.2C22.6 21.2 23.5 21.8 24 22.7C24.5 21.8 25.4 21.2 26.5 21.2C28.1 21.2 29.5 22.5 29.5 24.3C29.5 27.9 24 31.5 24 31.5Z" fill="#F472B6"/>
+              <defs>
+                <linearGradient id="hb-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#60A5FA"/>
+                  <stop offset="0.5" stop-color="#A78BFA"/>
+                  <stop offset="1" stop-color="#F472B6"/>
+                </linearGradient>
+              </defs>
+            </svg>
           </div>
-        `;
-        applianceList.appendChild(div);
-      });
-    }
-
-    addApplianceBtn.addEventListener("click", () => {
-      const name = applianceName.value.trim();
-      const room = roomSelect.value;
-      if (!name || !room) return alert("Select room and enter appliance name");
-      appliances.push({ name, room, status: "OFF" });
-      saveData("appliances", appliances);
-      applianceName.value = "";
-      renderAppliances();
-    });
-
-    function toggleAppliance(i) {
-      appliances[i].status = appliances[i].status === "ON" ? "OFF" : "ON";
-      saveData("appliances", appliances);
-      renderAppliances();
-    }
-
-    function deleteAppliance(i) {
-      appliances.splice(i, 1);
-      saveData("appliances", appliances);
-      renderAppliances();
-    }
-
-    // --- TASKS ---
-    function renderTasks() {
-      taskList.innerHTML = "";
-      tasks.forEach((t, i) => {
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <span>${t.name} <small>${t.date}</small></span>
           <div>
-            <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${i})">
-            <button onclick="deleteTask(${i})">❌</button>
+            <h1 class="brand-name">HomeBuddy</h1>
+            <p class="brand-tagline">One Home. One Family. Everything Organized.</p>
           </div>
-        `;
-        taskList.appendChild(div);
-      });
-    }
+        </div>
 
-    addTaskBtn.addEventListener("click", () => {
-      const name = taskName.value.trim();
-      const date = taskDate.value;
-      if (!name) return alert("Enter task name");
-      tasks.push({ name, date, done: false });
-      saveData("tasks", tasks);
-      taskName.value = "";
-      taskDate.value = "";
-      renderTasks();
-    });
+        <div class="auth-illustration" aria-hidden="true">
+          <svg viewBox="0 0 360 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="80" cy="70" r="46" fill="#FEF08A" opacity="0.7"/>
+            <circle cx="290" cy="60" r="34" fill="#FBCFE8" opacity="0.7"/>
+            <circle cx="270" cy="175" r="40" fill="#BBF7D0" opacity="0.7"/>
+            <rect x="65" y="95" width="230" height="105" rx="22" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+            <path d="M52 108L180 28L308 108" stroke="#60A5FA" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="155" y="138" width="50" height="62" rx="12" fill="#DDD6FE"/>
+            <circle cx="180" cy="168" r="5" fill="#7C3AED"/>
+            <rect x="92" y="122" width="42" height="36" rx="10" fill="#BAE6FD"/>
+            <rect x="226" y="122" width="42" height="36" rx="10" fill="#FDE68A"/>
+            <circle cx="122" cy="72" r="14" fill="#F472B6"/>
+            <circle cx="180" cy="62" r="17" fill="#60A5FA"/>
+            <circle cx="238" cy="72" r="14" fill="#34D399"/>
+          </svg>
+        </div>
 
-    function toggleTask(i) {
-      tasks[i].done = !tasks[i].done;
-      saveData("tasks", tasks);
-      renderTasks();
-    }
+        <div class="auth-highlights">
+          <div class="highlight-pill pastel-blue">Shared Chores &amp; Rewards</div>
+          <div class="highlight-pill pastel-pink">Family Calendar &amp; Chat</div>
+          <div class="highlight-pill pastel-green">Rooms, Appliances &amp; Budget</div>
+        </div>
+      </div>
 
-    function deleteTask(i) {
-      tasks.splice(i, 1);
-      saveData("tasks", tasks);
-      renderTasks();
-    }
+      <!-- Right Auth Card -->
+      <div class="auth-card">
+        <div id="firebase-config-banner" class="alert-banner warning hidden">
+          <strong>Firebase Setup Needed:</strong> Add your project's <code>firebaseConfig</code> in <code>script.js</code> for cloud sync, or use Demo Preview Mode below to explore all features immediately.
+        </div>
 
-    // --- EXPENSES ---
-    function renderExpenses() {
-      expenseList.innerHTML = "";
-      expenses.forEach((e, i) => {
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <span>${e.title} - ₹${e.amount}</span>
-          <button onclick="deleteExpense(${i})">❌</button>
-        `;
-        expenseList.appendChild(div);
-      });
-    }
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Log In</button>
+          <button type="button" id="tab-signup" class="auth-tab" role="tab" aria-selected="false">Create Account</button>
+        </div>
 
-    addExpenseBtn.addEventListener("click", () => {
-      const title = expenseTitle.value.trim();
-      const amount = expenseAmount.value;
-      if (!title || !amount) return alert("Enter title and amount");
-      expenses.push({ title, amount });
-      saveData("expenses", expenses);
-      expenseTitle.value = "";
-      expenseAmount.value = "";
-      renderExpenses();
-    });
+        <div id="auth-error" class="form-alert error hidden" role="alert"></div>
+        <div id="auth-info" class="form-alert info hidden" role="status"></div>
 
-    function deleteExpense(i) {
-      expenses.splice(i, 1);
-      saveData("expenses", expenses);
-      renderExpenses();
-    }
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" placeholder="parent@familyhome.com" required autocomplete="email" />
+            <span class="field-error" data-error-for="login-email"></span>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password" />
+            <span class="field-error" data-error-for="login-password"></span>
+          </div>
+          <div class="auth-actions-row">
+            <button type="button" id="forgot-password-btn" class="text-link">Forgot password?</button>
+          </div>
+          <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">Log In to HomeBuddy</button>
+        </form>
 
-    // --- INIT ---
-    function init() {
-      renderRooms();
-      renderAppliances();
-      renderTasks();
-      renderExpenses();
-    }
-    init();
-  </script>
+        <!-- Signup Form -->
+        <form id="signup-form" class="auth-form hidden" novalidate>
+          <div class="form-group">
+            <label for="signup-name">Full Name</label>
+            <input type="text" id="signup-name" placeholder="e.g., Priya Sharma" required autocomplete="name" />
+            <span class="field-error" data-error-for="signup-name"></span>
+          </div>
+          <div class="form-group">
+            <label for="signup-email">Email Address</label>
+            <input type="email" id="signup-email" placeholder="you@example.com" required autocomplete="email" />
+            <span class="field-error" data-error-for="signup-email"></span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="signup-password">Password</label>
+              <input type="password" id="signup-password" placeholder="Min. 6 characters" required minlength="6" autocomplete="new-password" />
+              <span class="field-error" data-error-for="signup-password"></span>
+            </div>
+            <div class="form-group">
+              <label for="signup-confirm">Confirm Password</label>
+              <input type="password" id="signup-confirm" placeholder="Repeat password" required autocomplete="new-password" />
+              <span class="field-error" data-error-for="signup-confirm"></span>
+            </div>
+          </div>
+          <button type="submit" id="signup-submit-btn" class="btn btn-primary btn-block">Create HomeBuddy Account</button>
+        </form>
+
+        <div class="auth-divider"><span>or</span></div>
+        <button type="button" id="google-signin-btn" class="btn btn-google btn-block">
+          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.88-3.02c-1.08.72-2.45 1.16-4.06 1.16-3.12 0-5.77-2.11-6.72-4.96H1.27v3.12A12 12 0 0 0 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.27V6.61H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.01-3.12Z"/>
+            <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4.01 3.12C6.23 6.88 8.88 4.77 12 4.77Z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="auth-divider"><span>or test locally</span></div>
+        <button type="button" id="demo-mode-btn" class="btn btn-soft btn-block">
+          Launch Interactive Demo (In-Memory Sandbox)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FAMILY ONBOARDING VIEW ==================== -->
+  <section id="onboarding-view" class="onboarding-view hidden">
+    <div class="onboarding-card">
+      <div class="onboarding-header">
+        <div>
+          <span class="pill pastel-lavender">Family Setup</span>
+          <h2>Welcome, <span id="onboarding-user-name">Friend</span>!</h2>
+          <p class="muted">Create a new family space or join an existing household using an invitation code.</p>
+        </div>
+        <button type="button" id="onboarding-logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+
+      <div id="onboarding-error" class="form-alert error hidden" role="alert"></div>
+
+      <div class="onboarding-grid">
+        <!-- Create Family -->
+        <form id="create-family-form" class="setup-panel pastel-card-blue" novalidate>
+          <div class="panel-icon">🏡</div>
+          <h3>Create a New Family</h3>
+          <p class="muted-sm">Start a shared home hub and receive a unique invite code for your family.</p>
+
+          <div class="form-group">
+            <label for="create-family-name">Family / Home Name</label>
+            <input type="text" id="create-family-name" placeholder="e.g., The Verma Household" required />
+            <span class="field-error" data-error-for="create-family-name"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="create-family-role">Your Family Role</label>
+            <select id="create-family-role" required>
+              <option value="">Select your role...</option>
+              <option value="Father">Father</option>
+              <option value="Mother">Mother</option>
+              <option value="Child">Child</option>
+              <option value="Brother">Brother</option>
+              <option value="Sister">Sister</option>
+              <option value="Other">Other</option>
+            </select>
+            <span class="field-error" data-error-for="create-family-role"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="create-family-birthday">Birthday (Optional)</label>
+            <input type="date" id="create-family-birthday" />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Create Family Space</button>
+        </form>
+
+        <!-- Join Family -->
+        <form id="join-family-form" class="setup-panel pastel-card-pink" novalidate>
+          <div class="panel-icon">🔑</div>
+          <h3>Join with Invite Code</h3>
+          <p class="muted-sm">Enter the 6-character invitation code shared by your family admin.</p>
+
+          <div class="form-group">
+            <label for="join-invite-code">Invitation Code</label>
+            <div class="input-with-btn">
+              <input type="text" id="join-invite-code" placeholder="e.g., HB7K2M" maxlength="10" required />
+              <button type="button" id="check-invite-btn" class="btn btn-soft">Check Code</button>
+            </div>
+            <span class="field-error" data-error-for="join-invite-code"></span>
+            <p id="join-family-preview" class="field-hint hidden"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="join-family-role">Choose Available Role</label>
+            <select id="join-family-role" required disabled>
+              <option value="">Check invite code first...</option>
+            </select>
+            <span class="field-error" data-error-for="join-family-role"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="join-family-birthday">Birthday (Optional)</label>
+            <input type="date" id="join-family-birthday" />
+          </div>
+
+          <button type="submit" id="join-family-submit" class="btn btn-secondary btn-block" disabled>Join Family</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo-sm" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="12" fill="url(#sb-grad)"/>
+            <path d="M10 19.5L20 11L30 19.5V29C30 30.1 29.1 31 28 31H12C10.9 31 10 30.1 10 29V19.5Z" fill="#FFF"/>
+            <path d="M20 26.5C20 26.5 15.5 23.6 15.5 20.6C15.5 19.1 16.7 18 18 18C18.9 18 19.6 18.5 20 19.2C20.4 18.5 21.1 18 22 18C23.3 18 24.5 19.1 24.5 20.6C24.5 23.6 20 26.5 20 26.5Z" fill="#F472B6"/>
+            <defs>
+              <linearGradient id="sb-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#60A5FA"/>
+                <stop offset="0.5" stop-color="#A78BFA"/>
+                <stop offset="1" stop-color="#F472B6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <span class="sidebar-title">HomeBuddy</span>
+          <span class="sidebar-sub">Family Hub</span>
+        </div>
+        <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon pastel-blue">🏠</span>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="family">
+          <span class="nav-icon pastel-pink">👨‍👩‍👧‍👦</span>
+          <span>Family</span>
+        </button>
+        <button type="button" class="nav-item" data-view="chores">
+          <span class="nav-icon pastel-green">✅</span>
+          <span>My Chores</span>
+          <span id="nav-chores-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="rewards">
+          <span class="nav-icon pastel-yellow">🏆</span>
+          <span>Rewards</span>
+        </button>
+        <button type="button" class="nav-item" data-view="rooms">
+          <span class="nav-icon pastel-lavender">🛋️</span>
+          <span>Rooms</span>
+        </button>
+        <button type="button" class="nav-item" data-view="appliances">
+          <span class="nav-icon pastel-blue">🧺</span>
+          <span>Appliances</span>
+          <span id="nav-appliances-badge" class="nav-badge warn hidden">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="expenses">
+          <span class="nav-icon pastel-green">💰</span>
+          <span>Expenses</span>
+        </button>
+        <button type="button" class="nav-item" data-view="calendar">
+          <span class="nav-icon pastel-yellow">📅</span>
+          <span>Calendar</span>
+        </button>
+        <button type="button" class="nav-item" data-view="messages">
+          <span class="nav-icon pastel-pink">💬</span>
+          <span>Messages</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="invite-box">
+          <span class="invite-label">Family Invite Code</span>
+          <div class="invite-code-row">
+            <code id="sidebar-invite-code">------</code>
+            <button type="button" id="copy-invite-btn" class="btn-chip" title="Copy Invite Code">Copy</button>
+          </div>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="sidebar-toggle-btn" class="icon-btn mobile-only" aria-label="Open navigation">☰</button>
+          <div>
+            <h2 id="topbar-view-title">Dashboard</h2>
+            <p id="topbar-family-name" class="topbar-subtitle">Loading family...</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="demo-mode-pill" class="pill pastel-yellow hidden">Demo Preview (In-Memory)</span>
+          <div class="user-chip" id="topbar-user-chip">
+            <span class="user-avatar" id="topbar-user-avatar">HB</span>
+            <div class="user-meta">
+              <span id="topbar-user-name">User</span>
+              <span id="topbar-user-role" class="user-role-tag">Role</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="app-error-banner" class="app-error-banner hidden" role="alert">
+        <span id="app-error-text"></span>
+        <button type="button" id="dismiss-app-error" class="icon-btn-sm" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <main class="main-content">
+        <!-- ========== 1. DASHBOARD VIEW ========== -->
+        <section id="view-dashboard" class="module-view active">
+          <div class="hero-welcome-card">
+            <div class="hero-text">
+              <span class="pill pastel-yellow">One Home. One Family. Everything Organized.</span>
+              <h1 id="dashboard-welcome-heading">Welcome home!</h1>
+              <p id="dashboard-welcome-sub">Here is what is happening across your household today.</p>
+              <div class="hero-quick-actions">
+                <button type="button" class="btn btn-primary" data-jump="chores">+ Add Chore</button>
+                <button type="button" class="btn btn-soft" data-jump="calendar">+ Add Event</button>
+                <button type="button" class="btn btn-soft" data-jump="messages">Post Message</button>
+              </div>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <svg viewBox="0 0 240 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="190" cy="40" r="28" fill="#FEF08A"/>
+                <circle cx="52" cy="126" r="24" fill="#FBCFE8"/>
+                <rect x="42" y="54" width="156" height="84" rx="20" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+                <path d="M32 64L120 14L208 64" stroke="#60A5FA" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="64" y="78" width="38" height="32" rx="8" fill="#BAE6FD"/>
+                <rect x="138" y="78" width="38" height="32" rx="8" fill="#BBF7D0"/>
+                <rect x="106" y="96" width="28" height="42" rx="8" fill="#DDD6FE"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card pastel-card-pink">
+              <div class="kpi-icon">👨‍👩‍👧‍👦</div>
+              <div class="kpi-body">
+                <span class="kpi-label">Total Family Members</span>
+                <strong class="kpi-value" id="stat-members">0</strong>
+              </div>
+            </div>
+            <div class="kpi-card pastel-card-yellow">
+              <div class="kpi-icon">⏳</div>
+              <div class="kpi-body">
+                <span class="kpi-label">Pending Chores</span>
+                <strong class="kpi-value" id="stat-pending-chores">0</strong>
+              </div>
+            </div>
+            <div class="kpi-card pastel-card-green">
+              <div class="kpi-icon">🎉</div>
+              <div class="kpi-body">
+                <span class="kpi-label">Completed Chores</span>
+                <strong class="kpi-value" id="stat-completed-chores">0</strong>
+              </div>
+            </div>
+            <div class="kpi-card pastel-card-blue">
+              <div class="kpi-icon">📅</div>
+              <div class="kpi-body">
+                <span class="kpi-label">Upcoming Events</span>
+                <strong class="kpi-value" id="stat-upcoming-events">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <!-- Family Activity Overview -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Family Activity Overview</h3>
+                <span class="pill pastel-lavender">Live Sync</span>
+              </div>
+              <div class="progress-overview">
+                <div class="progress-label-row">
+                  <span>Chore Completion Progress</span>
+                  <strong id="dashboard-chore-rate">0%</strong>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" id="dashboard-chore-progress" style="width: 0%"></div>
+                </div>
+              </div>
+              <div id="dashboard-activity-list" class="activity-list"></div>
+            </div>
+
+            <!-- Household Snapshot -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Household Snapshot</h3>
+                <span class="pill pastel-blue">Today</span>
+              </div>
+              <div id="dashboard-snapshot" class="snapshot-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 2. FAMILY MANAGEMENT VIEW ========== -->
+        <section id="view-family" class="module-view hidden">
+          <div class="module-grid-split">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3 id="family-form-title">Add Family Member</h3>
+                <span class="pill pastel-pink">Unique Roles</span>
+              </div>
+              <form id="family-member-form" novalidate>
+                <input type="hidden" id="member-edit-id" />
+                <div class="form-group">
+                  <label for="member-name">Member Name</label>
+                  <input type="text" id="member-name" placeholder="e.g., Aarav" required />
+                  <span class="field-error" data-error-for="member-name"></span>
+                </div>
+                <div class="form-group">
+                  <label for="member-role">Family Role</label>
+                  <select id="member-role" required></select>
+                  <span class="field-error" data-error-for="member-role"></span>
+                  <p id="role-availability-note" class="field-hint"></p>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="member-birthday">Birthday (Optional)</label>
+                    <input type="date" id="member-birthday" />
+                  </div>
+                  <div class="form-group">
+                    <label for="member-permission">Access Level</label>
+                    <select id="member-permission">
+                      <option value="member">Member</option>
+                      <option value="admin">Admin (Parent)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="member-email">Email (Optional)</label>
+                  <input type="email" id="member-email" placeholder="name@example.com" />
+                  <span class="field-error" data-error-for="member-email"></span>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" id="member-submit-btn" class="btn btn-primary">Add Member</button>
+                  <button type="button" id="member-cancel-btn" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Family Members</h3>
+                  <p class="muted-sm">Each role can only be assigned once per family.</p>
+                </div>
+                <span class="pill pastel-blue" id="family-count-pill">0 Members</span>
+              </div>
+              <div id="family-members-list" class="cards-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 3. MY CHORES VIEW ========== -->
+        <section id="view-chores" class="module-view hidden">
+          <div class="module-grid-split">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3 id="chore-form-title">Add Household Chore</h3>
+                <span class="pill pastel-green">Shared</span>
+              </div>
+              <form id="chore-form" novalidate>
+                <input type="hidden" id="chore-edit-id" />
+                <div class="form-group">
+                  <label for="chore-title">Chore Title</label>
+                  <input type="text" id="chore-title" placeholder="e.g., Wash dinner dishes" required />
+                  <span class="field-error" data-error-for="chore-title"></span>
+                </div>
+                <div class="form-group">
+                  <label for="chore-assignee">Assign To</label>
+                  <select id="chore-assignee" required></select>
+                  <span class="field-error" data-error-for="chore-assignee"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="chore-due-date">Due Date</label>
+                    <input type="date" id="chore-due-date" required />
+                    <span class="field-error" data-error-for="chore-due-date"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="chore-points">Reward Points</label>
+                    <input type="number" id="chore-points" min="1" max="500" value="15" required />
+                    <span class="field-error" data-error-for="chore-points"></span>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="chore-priority">Priority</label>
+                    <select id="chore-priority">
+                      <option value="Medium">Medium</option>
+                      <option value="High">High</option>
+                      <option value="Low">Low</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="chore-room">Room (Optional)</label>
+                    <select id="chore-room">
+                      <option value="">General Home</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="chore-notes">Notes (Optional)</label>
+                  <textarea id="chore-notes" rows="2" placeholder="Helpful instructions..."></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" id="chore-submit-btn" class="btn btn-primary">Add Chore</button>
+                  <button type="button" id="chore-cancel-btn" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header wrap-header">
+                <h3>Family Chores Board</h3>
+                <div class="filter-pills" id="chore-filter-tabs">
+                  <button type="button" class="filter-pill active" data-filter="all">All</button>
+                  <button type="button" class="filter-pill" data-filter="mine">Mine</button>
+                  <button type="button" class="filter-pill" data-filter="pending">Pending</button>
+                  <button type="button" class="filter-pill" data-filter="completed">Completed</button>
+                </div>
+              </div>
+              <div id="chores-list" class="chores-sections"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 4. REWARDS VIEW ========== -->
+        <section id="view-rewards" class="module-view hidden">
+          <div class="rewards-top-grid">
+            <!-- Leaderboard -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Family Leaderboard 🏆</h3>
+                <span class="pill pastel-yellow">Earned from Chores</span>
+              </div>
+              <div id="rewards-leaderboard" class="leaderboard-list"></div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Family Achievements 🌟</h3>
+                <span class="pill pastel-lavender">Auto-Unlocked</span>
+              </div>
+              <div id="achievements-grid" class="achievements-grid"></div>
+            </div>
+          </div>
+
+          <div class="module-grid-split mt-20">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Create Reward / Treat</h3>
+                <span class="pill pastel-pink">Motivation</span>
+              </div>
+              <form id="reward-form" novalidate>
+                <div class="form-group">
+                  <label for="reward-title">Reward Title</label>
+                  <input type="text" id="reward-title" placeholder="e.g., Pick Friday Movie Night" required />
+                  <span class="field-error" data-error-for="reward-title"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="reward-cost">Points Required</label>
+                    <input type="number" id="reward-cost" min="5" max="5000" value="50" required />
+                    <span class="field-error" data-error-for="reward-cost"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="reward-icon">Badge Icon</label>
+                    <select id="reward-icon">
+                      <option value="🎬">🎬 Movie</option>
+                      <option value="🍦">🍦 Treat</option>
+                      <option value="🎮">🎮 Game Time</option>
+                      <option value="🍕">🍕 Pizza Night</option>
+                      <option value="🎁">🎁 Gift</option>
+                      <option value="⭐">⭐ Special Star</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="reward-desc">Description (Optional)</label>
+                  <input type="text" id="reward-desc" placeholder="Details about this reward..." />
+                </div>
+                <button type="submit" class="btn btn-primary">Create Reward</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Rewards Catalog &amp; Redemptions</h3>
+                <span class="pill pastel-green" id="my-points-pill">Your Points: 0</span>
+              </div>
+              <div id="rewards-catalog" class="cards-list"></div>
+              <h4 class="subsection-title">Recent Redemptions</h4>
+              <div id="redemptions-list" class="activity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 5. ROOMS VIEW ========== -->
+        <section id="view-rooms" class="module-view hidden">
+          <div class="module-grid-split">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3 id="room-form-title">Add Home Room</h3>
+                <span class="pill pastel-lavender">Spaces</span>
+              </div>
+              <form id="room-form" novalidate>
+                <input type="hidden" id="room-edit-id" />
+                <div class="form-group">
+                  <label for="room-name">Room Name</label>
+                  <input type="text" id="room-name" placeholder="e.g., Kitchen, Kids Bedroom" required />
+                  <span class="field-error" data-error-for="room-name"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="room-type">Room Type</label>
+                    <select id="room-type">
+                      <option value="🛋️ Living Room">🛋️ Living Room</option>
+                      <option value="🍳 Kitchen">🍳 Kitchen</option>
+                      <option value="🛏️ Bedroom">🛏️ Bedroom</option>
+                      <option value="🚿 Bathroom">🚿 Bathroom</option>
+                      <option value="📚 Study">📚 Study</option>
+                      <option value="🌿 Garden / Balcony">🌿 Garden / Balcony</option>
+                      <option value="🧺 Utility / Laundry">🧺 Utility / Laundry</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="room-assignee">Cleaning Lead</label>
+                    <select id="room-assignee" required></select>
+                    <span class="field-error" data-error-for="room-assignee"></span>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="room-frequency">Cleaning Schedule</label>
+                    <select id="room-frequency">
+                      <option value="Daily">Daily</option>
+                      <option value="Weekly">Weekly</option>
+                      <option value="Bi-Weekly">Bi-Weekly</option>
+                      <option value="Monthly">Monthly</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="room-status">Maintenance Status</label>
+                    <select id="room-status">
+                      <option value="Clean & Ready">Clean &amp; Ready</option>
+                      <option value="Needs Cleaning">Needs Cleaning</option>
+                      <option value="Maintenance Needed">Maintenance Needed</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="room-notes">Maintenance / Cleaning Notes</label>
+                  <textarea id="room-notes" rows="2" placeholder="e.g., Deep clean refrigerator shelves every Sunday"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" id="room-submit-btn" class="btn btn-primary">Add Room</button>
+                  <button type="button" id="room-cancel-btn" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Rooms &amp; Cleaning Responsibilities</h3>
+                <span class="pill pastel-blue" id="rooms-count-pill">0 Rooms</span>
+              </div>
+              <div id="rooms-list" class="cards-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 6. APPLIANCES VIEW ========== -->
+        <section id="view-appliances" class="module-view hidden">
+          <div id="appliance-reminders-banner" class="alert-banner warning hidden"></div>
+
+          <div class="module-grid-split">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3 id="appliance-form-title">Add Household Appliance</h3>
+                <span class="pill pastel-blue">Warranty &amp; Service</span>
+              </div>
+              <form id="appliance-form" novalidate>
+                <input type="hidden" id="appliance-edit-id" />
+                <div class="form-group">
+                  <label for="appliance-name">Appliance Name</label>
+                  <input type="text" id="appliance-name" placeholder="e.g., LG Washing Machine" required />
+                  <span class="field-error" data-error-for="appliance-name"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="appliance-brand">Brand / Model</label>
+                    <input type="text" id="appliance-brand" placeholder="e.g., LG TurboWash 7kg" />
+                  </div>
+                  <div class="form-group">
+                    <label for="appliance-room">Location / Room</label>
+                    <input type="text" id="appliance-room" placeholder="e.g., Utility Room" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="appliance-purchase">Purchase Date</label>
+                    <input type="date" id="appliance-purchase" required />
+                    <span class="field-error" data-error-for="appliance-purchase"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="appliance-warranty">Warranty Expiry</label>
+                    <input type="date" id="appliance-warranty" required />
+                    <span class="field-error" data-error-for="appliance-warranty"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="appliance-maintenance">Next Maintenance Date</label>
+                  <input type="date" id="appliance-maintenance" required />
+                  <span class="field-error" data-error-for="appliance-maintenance"></span>
+                </div>
+                <div class="form-group">
+                  <label for="appliance-notes">Service Notes (Optional)</label>
+                  <textarea id="appliance-notes" rows="2" placeholder="e.g., Clean lint filter & descaling"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" id="appliance-submit-btn" class="btn btn-primary">Add Appliance</button>
+                  <button type="button" id="appliance-cancel-btn" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Appliances &amp; Maintenance Tracker</h3>
+                <span class="pill pastel-yellow" id="appliances-count-pill">0 Items</span>
+              </div>
+              <div id="appliances-list" class="cards-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 7. EXPENSES VIEW ========== -->
+        <section id="view-expenses" class="module-view hidden">
+          <div class="expense-summary-grid">
+            <div class="card">
+              <div class="card-header wrap-header">
+                <h3>Monthly Spending Summary</h3>
+                <input type="month" id="expense-month-filter" class="month-picker" aria-label="Select month" />
+              </div>
+              <div class="expense-kpis">
+                <div class="mini-kpi pastel-card-green">
+                  <span>Selected Month Total</span>
+                  <strong id="expense-month-total">$0.00</strong>
+                </div>
+                <div class="mini-kpi pastel-card-blue">
+                  <span>All-Time Recorded</span>
+                  <strong id="expense-all-total">$0.00</strong>
+                </div>
+                <div class="mini-kpi pastel-card-pink">
+                  <span>Top Category</span>
+                  <strong id="expense-top-cat">—</strong>
+                </div>
+              </div>
+              <div id="expense-chart-container" class="chart-container"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>6-Month Trend</h3>
+                <span class="pill pastel-green">Overview</span>
+              </div>
+              <div id="expense-trend-chart" class="trend-chart-container"></div>
+            </div>
+          </div>
+
+          <div class="module-grid-split mt-20">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3 id="expense-form-title">Add Household Expense</h3>
+                <span class="pill pastel-yellow">Budget</span>
+              </div>
+              <form id="expense-form" novalidate>
+                <input type="hidden" id="expense-edit-id" />
+                <div class="form-group">
+                  <label for="expense-title">Expense Description</label>
+                  <input type="text" id="expense-title" placeholder="e.g., Weekly Grocery Basket" required />
+                  <span class="field-error" data-error-for="expense-title"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="expense-amount">Amount ($)</label>
+                    <input type="number" id="expense-amount" step="0.01" min="0.01" placeholder="45.00" required />
+                    <span class="field-error" data-error-for="expense-amount"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="expense-category">Category</label>
+                    <select id="expense-category">
+                      <option value="Groceries">Groceries</option>
+                      <option value="Utilities">Utilities</option>
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="Kids & School">Kids &amp; School</option>
+                      <option value="Health">Health</option>
+                      <option value="Entertainment">Entertainment</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="expense-date">Date</label>
+                    <input type="date" id="expense-date" required />
+                    <span class="field-error" data-error-for="expense-date"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="expense-paid-by">Paid By</label>
+                    <select id="expense-paid-by" required></select>
+                    <span class="field-error" data-error-for="expense-paid-by"></span>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" id="expense-submit-btn" class="btn btn-primary">Add Expense</button>
+                  <button type="button" id="expense-cancel-btn" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Expense Transactions</h3>
+                <span class="pill pastel-blue" id="expense-count-pill">0 Entries</span>
+              </div>
+              <div id="expenses-list" class="cards-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 8. CALENDAR VIEW ========== -->
+        <section id="view-calendar" class="module-view hidden">
+          <div id="calendar-reminders-banner" class="alert-banner info hidden"></div>
+
+          <div class="module-grid-split">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3 id="event-form-title">Add Family Event</h3>
+                <span class="pill pastel-yellow">Reminders</span>
+              </div>
+              <form id="event-form" novalidate>
+                <input type="hidden" id="event-edit-id" />
+                <div class="form-group">
+                  <label for="event-title">Event Title</label>
+                  <input type="text" id="event-title" placeholder="e.g., Mom's Birthday Dinner" required />
+                  <span class="field-error" data-error-for="event-title"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="event-type">Event Type</label>
+                    <select id="event-type">
+                      <option value="Family Event">🎉 Family Event</option>
+                      <option value="Birthday">🎂 Birthday</option>
+                      <option value="Appointment">🩺 Appointment</option>
+                      <option value="School / Work">🎓 School / Work</option>
+                      <option value="Reminder">🔔 Reminder</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="event-reminder">Reminder</label>
+                    <select id="event-reminder">
+                      <option value="1">1 day before</option>
+                      <option value="0">On the day</option>
+                      <option value="3">3 days before</option>
+                      <option value="7">1 week before</option>
+                      <option value="-1">No reminder</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="event-date">Date</label>
+                    <input type="date" id="event-date" required />
+                    <span class="field-error" data-error-for="event-date"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="event-time">Time (Optional)</label>
+                    <input type="time" id="event-time" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="event-notes">Notes (Optional)</label>
+                  <textarea id="event-notes" rows="2" placeholder="Location or details..."></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" id="event-submit-btn" class="btn btn-primary">Save Event</button>
+                  <button type="button" id="event-cancel-btn" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="calendar-right-col">
+              <div class="card">
+                <div class="card-header">
+                  <div class="cal-nav">
+                    <button type="button" id="cal-prev-btn" class="icon-btn-sm" aria-label="Previous month">&lsaquo;</button>
+                    <h3 id="cal-month-label">Month Year</h3>
+                    <button type="button" id="cal-next-btn" class="icon-btn-sm" aria-label="Next month">&rsaquo;</button>
+                  </div>
+                  <button type="button" id="cal-today-btn" class="btn btn-soft btn-sm">Today</button>
+                </div>
+                <div class="calendar-weekdays">
+                  <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+                <div id="calendar-grid" class="calendar-grid"></div>
+              </div>
+
+              <div class="card mt-20">
+                <div class="card-header">
+                  <h3>Upcoming Birthdays &amp; Important Dates</h3>
+                  <span class="pill pastel-pink" id="upcoming-events-pill">0 Upcoming</span>
+                </div>
+                <div id="events-list" class="cards-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 9. MESSAGES VIEW ========== -->
+        <section id="view-messages" class="module-view hidden">
+          <div class="card messages-card">
+            <div class="card-header wrap-header">
+              <div>
+                <h3>Family Noticeboard &amp; Chat</h3>
+                <p class="muted-sm">Share updates, household needs, and family announcements.</p>
+              </div>
+              <div class="filter-pills" id="message-filter-tabs">
+                <button type="button" class="filter-pill active" data-filter="all">All</button>
+                <button type="button" class="filter-pill" data-filter="Announcement">Announcements</button>
+                <button type="button" class="filter-pill" data-filter="Household Need">Household Needs</button>
+                <button type="button" class="filter-pill" data-filter="Chat">Chat</button>
+              </div>
+            </div>
+
+            <div id="messages-stream" class="messages-stream"></div>
+
+            <form id="message-form" class="message-composer" novalidate>
+              <div class="composer-row">
+                <select id="message-type" aria-label="Message type">
+                  <option value="Chat">💬 Family Chat</option>
+                  <option value="Household Need">🛒 Household Need</option>
+                  <option value="Announcement">📢 Announcement</option>
+                </select>
+                <input type="text" id="message-text" placeholder="Write a message, shopping need, or announcement..." required />
+                <button type="submit" class="btn btn-primary">Send</button>
+              </div>
+              <span class="field-error" data-error-for="message-text"></span>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-box">
+      <div class="modal-icon">⚠️</div>
+      <h3 id="confirm-modal-title">Confirm Action</h3>
+      <p id="confirm-modal-message">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
 </body>
 </html>
